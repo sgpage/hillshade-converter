@@ -7,6 +7,8 @@ Build: python -m PyInstaller pyinstaller/hillshade_mac.spec --noconfirm
 import os
 import glob
 
+from PyInstaller.utils.hooks import collect_submodules
+
 # ── Detect osgeo (GDAL Python bindings) from the active Python environment ──
 try:
     import osgeo as _osgeo_mod
@@ -56,11 +58,14 @@ a = Analysis(
     pathex=[],
     binaries=osgeo_binaries + gdal_binaries,
     datas=osgeo_datas + extra_datas,
-    hiddenimports=["PIL"],
+    # rasterio's compiled modules import several of its submodules lazily
+    hiddenimports=["PIL"] + collect_submodules("rasterio") + collect_submodules("scipy.sparse.csgraph"),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludedimports=[],
+    # pyproj ships its own libproj that clashes with rasterio's when frozen;
+    # path_router uses rasterio for coordinate transforms instead.
+    excludedimports=["pyproj"],
     noarchive=False,
 )
 
